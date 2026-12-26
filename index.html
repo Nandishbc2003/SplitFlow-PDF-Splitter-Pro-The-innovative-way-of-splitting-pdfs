@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>PDF Splitter Pro - Split large PDFs locally</title>
+<meta name="description" content="Split a large PDF into shareable parts locally in your browser. One click auto downloads every part in page order.">
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style>
+:root{
+  --bg:#e9e9e9;--surface:#ececec;--surface-2:#f4f4f4;--ink:#111111;--muted:#5f5f5f;
+  --shadow-dark:#c6c6c6;--shadow-light:#ffffff;--line:rgba(255,255,255,.75);
+  --radius:28px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);line-height:1.55;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%,rgba(255,255,255,.95),transparent 34rem),
+    radial-gradient(circle at 90% 18%,rgba(0,0,0,.08),transparent 30rem),
+    linear-gradient(145deg,#f2f2f2,#dedede);
+  min-height:100vh;
+}
+.wrap{max-width:1040px;margin:0 auto;padding:26px 16px 90px}
+.hero{
+  position:relative;overflow:hidden;text-align:center;color:#fff;
+  background:linear-gradient(145deg,#2a2a2a,#050505 62%,#1c1c1c);
+  border-radius:34px;padding:38px 22px 32px;margin-bottom:24px;
+  box-shadow:18px 18px 36px #bdbdbd,-18px -18px 36px #ffffff,inset 0 1px 0 rgba(255,255,255,.22);
+}
+.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.16)}
+.hero:before{width:340px;height:340px;right:-130px;top:-170px;box-shadow:0 0 0 34px rgba(255,255,255,.025),0 0 0 78px rgba(255,255,255,.018)}
+.hero:after{width:220px;height:220px;left:-90px;bottom:-130px;box-shadow:0 0 0 28px rgba(255,255,255,.025)}
+.logo{
+  position:relative;z-index:1;width:66px;height:66px;margin:0 auto 16px;border-radius:20px;
+  background:linear-gradient(145deg,#ffffff,#cfcfcf);color:#111;display:grid;place-items:center;
+  font-weight:900;font-size:23px;letter-spacing:-.04em;
+  box-shadow:10px 10px 22px rgba(0,0,0,.55),-8px -8px 18px rgba(255,255,255,.14),inset 2px 2px 5px #fff,inset -4px -4px 8px #bdbdbd;
+}
+h1{position:relative;z-index:1;margin:0;font-size:clamp(36px,7vw,58px);line-height:1.02;letter-spacing:-.055em}
+.subtitle{position:relative;z-index:1;margin:14px auto 0;max-width:720px;color:#d8d8d8;font-size:17px}
+.pill{
+  position:relative;z-index:1;display:inline-block;margin-top:20px;padding:9px 15px;border-radius:999px;
+  background:#191919;color:#fff;font-size:14px;font-weight:750;
+  box-shadow:inset 5px 5px 10px #050505,inset -5px -5px 10px #2d2d2d,0 1px 0 rgba(255,255,255,.14);
+}
+.pill.warn{background:#fff;color:#111}
+.privacy{position:relative;z-index:1;margin-top:12px;color:#bdbdbd;font-size:14px}
+.card{
+  background:linear-gradient(145deg,var(--surface-2),#e2e2e2);
+  border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:14px 14px 28px var(--shadow-dark),-14px -14px 28px var(--shadow-light);
+  padding:24px;margin:22px 0;
+}
+.step{display:flex;align-items:center;gap:13px;margin:0 0 18px;font-size:21px;letter-spacing:-.02em}
+.num{
+  width:36px;height:36px;flex:0 0 36px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(145deg,#2b2b2b,#050505);color:#fff;font-size:15px;font-weight:900;
+  box-shadow:6px 6px 12px #bcbcbc,-6px -6px 12px #fff,inset 1px 1px 2px rgba(255,255,255,.35);
+}
+.upload{
+  border-radius:24px;padding:28px 16px;text-align:center;background:#e7e7e7;
+  box-shadow:inset 9px 9px 18px #c9c9c9,inset -9px -9px 18px #ffffff;
+  border:1px solid rgba(255,255,255,.65);transition:.18s ease;
+}
+.upload.drag{background:#f7f7f7;outline:3px solid #111;outline-offset:-8px}
+.upload strong{display:block;font-size:19px;margin-bottom:6px}
+.upload p{margin:0 auto 16px;max-width:620px;color:var(--muted)}
+input[type=file]{max-width:100%;font-size:16px;color:var(--ink)}
+.file-info{
+  display:none;margin-top:16px;padding:12px 14px;border-radius:16px;font-weight:700;overflow-wrap:anywhere;
+  background:#111;color:#fff;box-shadow:8px 8px 16px #c2c2c2,-8px -8px 16px #fff;
+}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+label{display:block;font-weight:800;margin-bottom:8px}
+.hint{color:var(--muted);font-size:13px;margin-top:6px}
+input[type=number]{
+  width:100%;min-height:54px;border:1px solid rgba(255,255,255,.7);border-radius:16px;
+  padding:11px 13px;font-size:16px;color:var(--ink);background:#e8e8e8;
+  box-shadow:inset 7px 7px 14px #c8c8c8,inset -7px -7px 14px #ffffff;
+}
+input[type=number]:focus{outline:3px solid #111;outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:9px;margin-top:11px}
+button{font:inherit;cursor:pointer;border:0;font-weight:800;transition:.16s ease}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.42;cursor:not-allowed}
+.preset,.secondary,.tool-btn{
+  background:linear-gradient(145deg,#f5f5f5,#dedede);color:#111;border-radius:999px;padding:9px 14px;
+  box-shadow:6px 6px 12px #c5c5c5,-6px -6px 12px #ffffff,inset 1px 1px 2px #fff;
+}
+.preset:hover,.secondary:hover,.tool-btn:hover{box-shadow:4px 4px 9px #c5c5c5,-4px -4px 9px #fff,inset 3px 3px 7px #d2d2d2,inset -3px -3px 7px #fff}
+.estimate{
+  margin-top:18px;padding:14px 16px;border-radius:18px;background:#e7e7e7;color:#222;
+  box-shadow:inset 7px 7px 14px #c9c9c9,inset -7px -7px 14px #fff;
+}
+.start{
+  width:100%;min-height:64px;border-radius:20px;color:#fff;font-size:19px;letter-spacing:-.01em;
+  background:linear-gradient(145deg,#303030,#050505);
+  box-shadow:12px 12px 24px #bababa,-12px -12px 24px #ffffff,inset 1px 1px 2px rgba(255,255,255,.35);
+}
+.start:hover:not(:disabled){background:linear-gradient(145deg,#171717,#000)}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.secondary,.danger{min-height:54px;border-radius:17px}
+.danger{background:#111;color:#fff;box-shadow:8px 8px 16px #bcbcbc,-8px -8px 16px #fff}
+.status{
+  margin-top:18px;padding:14px 16px;border-radius:18px;background:#e7e7e7;overflow-wrap:anywhere;
+  box-shadow:inset 7px 7px 14px #c9c9c9,inset -7px -7px 14px #fff;
+}
+.status.error{background:#111;color:#fff}
+.status.success{background:#fff;color:#111;outline:2px solid #111;outline-offset:-2px}
+.status.warn{background:#f8f8f8;color:#111;outline:2px dashed #111;outline-offset:-5px}
+.track{height:20px;border-radius:999px;overflow:hidden;background:#e4e4e4;box-shadow:inset 7px 7px 14px #c4c4c4,inset -7px -7px 14px #fff}
+.bar{height:100%;width:0;border-radius:999px;background:repeating-linear-gradient(45deg,#111 0 14px,#333 14px 28px);transition:width .35s ease}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+.metric{
+  border-radius:19px;padding:14px;background:linear-gradient(145deg,#f4f4f4,#e0e0e0);
+  box-shadow:8px 8px 16px #c7c7c7,-8px -8px 16px #ffffff,inset 1px 1px 2px #fff;
+}
+.metric span{display:block;color:var(--muted);font-size:13px;font-weight:750}
+.metric strong{display:block;font-size:20px;margin-top:3px;overflow-wrap:anywhere;letter-spacing:-.025em}
+.log-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px}
+.log-head h3{margin:0}
+.log-tools{display:flex;gap:9px;flex-wrap:wrap}
+.log{display:grid;gap:12px;margin-top:14px}
+.empty{color:var(--muted);text-align:center;padding:20px;border-radius:18px;background:#e7e7e7;box-shadow:inset 7px 7px 14px #c9c9c9,inset -7px -7px 14px #fff}
+.row{
+  border-radius:18px;padding:14px 16px;background:linear-gradient(145deg,#f5f5f5,#e1e1e1);
+  box-shadow:8px 8px 16px #c8c8c8,-8px -8px 16px #fff,inset 1px 1px 2px #fff;
+}
+.row strong{overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:14px;margin-top:4px}
+footer{
+  text-align:center;color:#d6d6d6;font-size:14px;margin-top:24px;padding:22px 16px;border-radius:26px;
+  background:linear-gradient(145deg,#262626,#050505);
+  box-shadow:14px 14px 28px #bcbcbc,-14px -14px 28px #fff;
+}
+.test{background:none;color:#fff;padding:8px;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:760px){
+  .wrap{padding:16px 11px 80px}
+  .hero{border-radius:28px;padding:32px 16px 28px}
+  .card{padding:19px 15px;border-radius:24px}
+  .grid{grid-template-columns:1fr}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .controls{grid-template-columns:1fr 1fr}
+  .start{font-size:17px}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div class="logo">PDF</div>
+    <h1>PDF Splitter Pro</h1>
+    <p class="subtitle">Upload a large PDF, keep defaults or change MB and page range, then click Start once. Every part downloads automatically in page order.</p>
+    <div id="pill" class="pill">Checking browser...</div>
+    <div class="privacy">Private by design: your PDF stays on this device and is not uploaded.</div>
+  </header>
+
+  <section class="card">
+    <h2 class="step"><span class="num">1</span> Upload PDF</h2>
+    <div id="dropZone" class="upload">
+      <strong>Choose or drop your PDF</strong>
+      <p>Large files are processed locally. For files over 1 GB, laptop Chrome is safer than phone Chrome.</p>
+      <input id="file" type="file" accept="application/pdf,.pdf">
+    </div>
+    <div id="fileInfo" class="file-info"></div>
+    <div id="fileStatus" class="status">No PDF selected yet.</div>
+  </section>
+
+  <section class="card">
+    <h2 class="step"><span class="num">2</span> Options</h2>
+    <div class="grid">
+      <div>
+        <label for="targetMB">Target size per part (MB)</label>
+        <input id="targetMB" type="number" min="1" max="500" value="29">
+        <div class="presets">
+          <button class="preset" type="button" data-mb="20">20 MB</button>
+          <button class="preset" type="button" data-mb="25">25 MB</button>
+          <button class="preset" type="button" data-mb="29">29 MB</button>
+          <button class="preset" type="button" data-mb="39">39 MB</button>
+        </div>
+        <div class="hint">Default 29 MB. You can change it.</div>
+      </div>
+      <div>
+        <label for="delaySec">Wait between downloads (seconds)</label>
+        <input id="delaySec" type="number" min="0" max="30" step="0.5" value="1">
+        <div class="hint">Default 1 second for fast auto download.</div>
+      </div>
+      <div>
+        <label for="startPage">Page range start</label>
+        <input id="startPage" type="number" min="1" value="1">
+        <div class="hint">Default page 1. Change to resume from any page.</div>
+      </div>
+      <div>
+        <label for="endPage">Page range end</label>
+        <input id="endPage" type="number" min="1" placeholder="Total pages">
+        <div class="hint">Default last page after upload.</div>
+      </div>
+      <div>
+        <label for="startPart">Start part number</label>
+        <input id="startPart" type="number" min="1" value="1">
+        <div class="hint">Default Part 01. Change when resuming manually.</div>
+      </div>
+    </div>
+    <div id="estimate" class="estimate">Upload a PDF to see estimated pages per part and total parts.</div>
+  </section>
+
+  <section class="card">
+    <h2 class="step"><span class="num">3</span> Start</h2>
+    <button id="startBtn" class="start" type="button" disabled>Start splitting and auto download</button>
+    <div class="controls">
+      <button id="pauseBtn" class="secondary" type="button" disabled>Pause after this part</button>
+      <button id="stopBtn" class="danger" type="button" disabled>Stop</button>
+    </div>
+    <div id="status" class="status">Upload a PDF, then click Start once. If Chrome asks to allow multiple downloads, tap Allow.</div>
+  </section>
+
+  <section class="card">
+    <h2 class="step"><span class="num">4</span> Progress and downloads</h2>
+    <div class="track"><div id="bar" class="bar"></div></div>
+    <div class="metrics">
+      <div class="metric"><span>Progress</span><strong id="mPercent">0%</strong></div>
+      <div class="metric"><span>Elapsed time</span><strong id="mElapsed">0:00</strong></div>
+      <div class="metric"><span>Time remaining</span><strong id="mEta">-</strong></div>
+      <div class="metric"><span>Parts downloaded</span><strong id="mParts">0</strong></div>
+      <div class="metric"><span>Pages done</span><strong id="mPages">0</strong></div>
+      <div class="metric"><span>Current part</span><strong id="mCurrent">-</strong></div>
+      <div class="metric"><span>Last part size</span><strong id="mLast">-</strong></div>
+      <div class="metric"><span>Average time / part</span><strong id="mAvg">-</strong></div>
+    </div>
+    <div class="log-head">
+      <h3>Downloads log</h3>
+      <div class="log-tools">
+        <button id="copyResumeBtn" class="tool-btn" type="button">Copy resume info</button>
+        <button id="downloadLogBtn" class="tool-btn" type="button">Download log</button>
+      </div>
+    </div>
+    <div id="log" class="log"><div class="empty">Downloaded parts will appear here.</div></div>
+  </section>
+
+  <footer>
+    Keep the Chrome tab open until complete. Chrome may pause background tabs.
+    <br><button id="testBtn" class="test" type="button">Test download</button>
+  </footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const els = {
+  pill:$("pill"), drop:$("dropZone"), file:$("file"), fileInfo:$("fileInfo"), fileStatus:$("fileStatus"),
+  target:$("targetMB"), delay:$("delaySec"), startPage:$("startPage"),
+  endPage:$("endPage"), startPart:$("startPart"), estimate:$("estimate"),
+  start:$("startBtn"), pause:$("pauseBtn"), stop:$("stopBtn"), status:$("status"), bar:$("bar"),
+  percent:$("mPercent"), elapsed:$("mElapsed"), eta:$("mEta"), parts:$("mParts"),
+  pages:$("mPages"), current:$("mCurrent"), last:$("mLast"), avg:$("mAvg"),
+  log:$("log"), test:$("testBtn"), copyResume:$("copyResumeBtn"), downloadLog:$("downloadLogBtn")
+};
+
+let sourceFile = null, sourceDoc = null, totalPages = 0;
+let running = false, pauseReq = false, paused = false, stopReq = false;
+let wakeLock = null, timer = null, run = null, logEntries = [];
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+
+function fmtBytes(bytes){
+  const mb = bytes / 1048576;
+  return mb >= 1024 ? (mb / 1024).toFixed(2) + " GB" : mb.toFixed(2) + " MB";
+}
+function fmtTime(sec){
+  if(!isFinite(sec) || sec < 0) return "-";
+  sec = Math.round(sec);
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return h ? h + ":" + String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0")
+           : m + ":" + String(s).padStart(2,"0");
+}
+function setStatus(msg, type){
+  els.status.textContent = msg;
+  els.status.className = "status" + (type ? " " + type : "");
+}
+function setFileStatus(msg, type){
+  els.fileStatus.textContent = msg;
+  els.fileStatus.className = "status" + (type ? " " + type : "");
+}
+function baseName(name){
+  return name.replace(/\.pdf$/i, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "document";
+}
+function download(bytes, filename, type){
+  const url = URL.createObjectURL(new Blob([bytes], {type:type || "application/pdf"}));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
+}
+
+if(window.self !== window.top || /; wv\)/.test(navigator.userAgent)){
+  els.pill.textContent = "Open in Chrome for auto downloads";
+  els.pill.classList.add("warn");
+}else{
+  els.pill.textContent = "Browser mode ready";
+}
+
+document.querySelectorAll(".preset").forEach(btn => {
+  btn.onclick = () => { els.target.value = btn.dataset.mb; updateEstimate(); };
+});
+[els.target, els.startPage, els.endPage].forEach(input => {
+  input.addEventListener("input", updateEstimate);
+});
+
+els.test.onclick = () => {
+  download(new TextEncoder().encode("PDF Splitter Pro test download worked.\n"),
+    "Splitter_Save_Test.txt", "text/plain");
+  setStatus("Test download triggered. Check Downloads folder.", "success");
+};
+
+els.copyResume.onclick = async () => {
+  const nextPage = run ? run.currentPage : (Number(els.startPage.value) || 1);
+  const nextPart = run ? run.currentPart : (Number(els.startPart.value) || 1);
+  const text = "PDF Splitter Pro resume: Page range start = " + nextPage +
+    ", Start part = " + nextPart + ", Target MB = " + els.target.value;
+  try{
+    await navigator.clipboard.writeText(text);
+    setStatus("Resume info copied: " + text, "success");
+  }catch(e){
+    window.prompt("Copy resume info", text);
+  }
+};
+
+els.downloadLog.onclick = () => {
+  if(!logEntries.length){
+    setStatus("No download log yet. Start splitting first.", "warn");
+    return;
+  }
+  const text = "PDF Splitter Pro downloads log\n" +
+    "File: " + (sourceFile ? sourceFile.name : "-") + "\n\n" +
+    logEntries.join("\n") + "\n";
+  download(new TextEncoder().encode(text), "PDF_Splitter_Log.txt", "text/plain");
+  setStatus("Log download triggered.", "success");
+};
+
+async function handleFile(file){
+  if(!file || running) return;
+  if(typeof PDFLib === "undefined"){
+    setFileStatus("PDF library could not load. Connect to internet once and refresh.", "error");
+    return;
+  }
+  sourceFile = file;
+  sourceDoc = null;
+  totalPages = 0;
+  logEntries = [];
+  els.start.disabled = true;
+  els.fileInfo.style.display = "none";
+  setFileStatus("Loading " + file.name + " (" + fmtBytes(file.size) + ")...");
+  await sleep(60);
+  try{
+    const buffer = await file.arrayBuffer();
+    sourceDoc = await PDFLib.PDFDocument.load(buffer, {updateMetadata:false});
+    totalPages = sourceDoc.getPageCount();
+    els.startPage.value = 1;
+    els.endPage.value = totalPages;
+    els.startPart.value = 1;
+    els.fileInfo.textContent = file.name + " · " + fmtBytes(file.size) + " · " + totalPages + " pages";
+    els.fileInfo.style.display = "block";
+    if(file.size > 1073741824){
+      setFileStatus("PDF loaded. Very large file: phone Chrome may run out of memory. Laptop Chrome is safer.", "warn");
+    }else{
+      setFileStatus("PDF loaded. Defaults are ready. Click Start once.", "success");
+    }
+    els.start.disabled = false;
+    resetMetrics();
+    updateEstimate();
+  }catch(err){
+    setFileStatus("Could not load PDF. It may be damaged, encrypted, or too large for browser memory. " + err.message, "error");
+  }
+}
+
+els.file.onchange = () => handleFile(els.file.files[0]);
+["dragenter","dragover"].forEach(name => {
+  els.drop.addEventListener(name, e => { e.preventDefault(); els.drop.classList.add("drag"); });
+});
+["dragleave","drop"].forEach(name => {
+  els.drop.addEventListener(name, e => { e.preventDefault(); els.drop.classList.remove("drag"); });
+});
+els.drop.addEventListener("drop", e => {
+  const file = e.dataTransfer.files && e.dataTransfer.files[0];
+  if(file && (/\.pdf$/i.test(file.name) || file.type === "application/pdf")) handleFile(file);
+  else setFileStatus("Please drop a PDF file.", "error");
+});
+
+function updateEstimate(){
+  if(!sourceDoc || !sourceFile){
+    els.estimate.textContent = "Upload a PDF to see estimated pages per part and total parts.";
+    return;
+  }
+  const targetMB = Number(els.target.value);
+  const start = Math.floor(Number(els.startPage.value));
+  const end = Math.floor(Number(els.endPage.value));
+  if(!(targetMB > 0 && start >= 1 && end >= start && end <= totalPages)){
+    els.estimate.textContent = "Check target MB and page range to see estimate.";
+    return;
+  }
+  const targetBytes = targetMB * 1048576;
+  const bytesPerPage = Math.max(1, sourceFile.size / totalPages * 0.70);
+  const pagesPerPart = Math.max(1, Math.floor(targetBytes / bytesPerPage));
+  const parts = Math.ceil((end - start + 1) / pagesPerPart);
+  els.estimate.textContent = "Estimate: about " + pagesPerPart +
+    " pages per part, about " + parts + " parts for pages " + start + " to " + end +
+    ". Actual part sizes adjust automatically while running.";
+}
+
+function resetMetrics(){
+  els.bar.style.width = "0%";
+  els.percent.textContent = "0%";
+  els.elapsed.textContent = "0:00";
+  els.eta.textContent = "-";
+  els.parts.textContent = "0";
+  els.pages.textContent = "0";
+  els.current.textContent = "-";
+  els.last.textContent = "-";
+  els.avg.textContent = "-";
+}
+function elapsedSec(){
+  if(!run) return 0;
+  return (run.baseMs + (run.segmentStart ? Date.now() - run.segmentStart : 0)) / 1000;
+}
+function updateMetrics(){
+  if(!run) return;
+  const percent = run.rangePages ? run.pagesDone / run.rangePages * 100 : 0;
+  const elapsed = elapsedSec();
+  els.bar.style.width = clamp(percent, 0, 100) + "%";
+  els.percent.textContent = percent.toFixed(percent >= 10 ? 0 : 1) + "%";
+  els.elapsed.textContent = fmtTime(elapsed);
+  els.eta.textContent = run.pagesDone >= run.rangePages ? "0:00"
+    : run.pagesDone > 0 && elapsed > 0
+      ? fmtTime((run.rangePages - run.pagesDone) / (run.pagesDone / elapsed))
+      : "-";
+  els.parts.textContent = run.partsDone + " / ~" + run.estimatedParts;
+  els.pages.textContent = run.pagesDone + " / " + run.rangePages;
+  els.current.textContent = run.currentPage <= run.endPage
+    ? "Part " + run.currentPart + ", page " + run.currentPage : "Done";
+  els.last.textContent = run.lastSize ? fmtBytes(run.lastSize) : "-";
+  els.avg.textContent = run.times.length
+    ? fmtTime(run.times.reduce((a,b) => a+b, 0) / run.times.length) : "-";
+}
+function addLog(part, filename, start, end, size, seconds){
+  const empty = els.log.querySelector(".empty");
+  if(empty) empty.remove();
+  const targetNote = run && size <= run.targetBytes ? "Within target" : "Above target";
+  const metaText = "Part " + part + " · pages " + start + " to " + end + " · " +
+    fmtBytes(size) + " · " + targetNote + " · " + seconds.toFixed(1) +
+    " sec · Download triggered · Next: Part " + (part + 1) + ", page " + (end + 1);
+  logEntries.push(filename + " | " + metaText);
+  const row = document.createElement("div");
+  row.className = "row";
+  row.innerHTML = "<strong></strong><div class='meta'></div>";
+  row.querySelector("strong").textContent = filename;
+  row.querySelector(".meta").textContent = metaText;
+  els.log.appendChild(row);
+}
+function setRunningUI(on){
+  els.start.disabled = on || !sourceDoc;
+  els.pause.disabled = !on;
+  els.stop.disabled = !on;
+  els.file.disabled = on;
+  [els.target, els.delay, els.startPage, els.endPage, els.startPart]
+    .forEach(x => x.disabled = on);
+  document.querySelectorAll(".preset").forEach(x => x.disabled = on);
+  if(!on) els.pause.textContent = "Pause after this part";
+}
+async function wake(){
+  try{ if("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); }
+  catch(e){ wakeLock = null; }
+}
+async function unwake(){
+  try{ if(wakeLock) await wakeLock.release(); }catch(e){}
+  wakeLock = null;
+}
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible" && running && !paused) wake();
+});
+window.addEventListener("beforeunload", e => {
+  if(running){ e.preventDefault(); e.returnValue = ""; }
+});
+
+els.pause.onclick = () => {
+  if(!running) return;
+  pauseReq = !pauseReq;
+  els.pause.textContent = pauseReq ? "Resume" : "Pause after this part";
+  setStatus(pauseReq ? "Pause requested after current part." : "Resuming...", "warn");
+};
+els.stop.onclick = () => {
+  if(!running) return;
+  stopReq = true;
+  pauseReq = false;
+  setStatus("Stop requested. Note Next page and Next part from log.", "warn");
+};
+
+async function waitPaused(){
+  if(!pauseReq || stopReq) return;
+  paused = true;
+  if(run.segmentStart){
+    run.baseMs += Date.now() - run.segmentStart;
+    run.segmentStart = null;
+  }
+  await unwake();
+  setStatus("Paused. Next is Part " + run.currentPart + " from page " + run.currentPage + ".", "warn");
+  updateMetrics();
+  while(pauseReq && !stopReq) await sleep(300);
+  paused = false;
+  if(!stopReq){
+    run.segmentStart = Date.now();
+    await wake();
+    setStatus("Resumed. Creating Part " + run.currentPart + "...");
+  }
+}
+
+els.start.onclick = async () => {
+  if(running || !sourceDoc) return;
+
+  const targetMB = Number(els.target.value);
+  const delaySec = Number(els.delay.value);
+  const startPage = Math.floor(Number(els.startPage.value));
+  const endPage = Math.floor(Number(els.endPage.value));
+  const startPart = Math.floor(Number(els.startPart.value));
+
+  if(!(targetMB > 0)) return setStatus("Target MB must be more than 0.", "error");
+  if(!(delaySec >= 0 && delaySec <= 30)) return setStatus("Wait time must be 0 to 30 seconds.", "error");
+  if(!(startPage >= 1 && endPage >= startPage && endPage <= totalPages))
+    return setStatus("Page range must be within 1 to " + totalPages + ".", "error");
+  if(!(startPart >= 1)) return setStatus("Start part must be 1 or more.", "error");
+
+  const targetBytes = targetMB * 1048576;
+  const rangePages = endPage - startPage + 1;
+  const initialBPP = Math.max(1, sourceFile.size / totalPages * 0.70);
+  const estPages = Math.max(1, Math.floor(targetBytes / initialBPP));
+
+  run = {
+    targetBytes, delaySec, startPage, endPage, rangePages,
+    currentPage:startPage, currentPart:startPart,
+    pagesDone:0, partsDone:0, times:[], lastSize:0, totalOutput:0,
+    learnedBPP:null, estimatedParts:Math.ceil(rangePages / estPages),
+    baseMs:0, segmentStart:Date.now()
+  };
+
+  running = true;
+  paused = false;
+  pauseReq = false;
+  stopReq = false;
+  logEntries = [];
+  els.log.innerHTML = "<div class='empty'>Downloaded parts will appear here.</div>";
+  setRunningUI(true);
+  updateMetrics();
+  timer = setInterval(updateMetrics, 500);
+  await wake();
+  setStatus("Auto started. Allow multiple downloads if Chrome asks. Keep tab open.");
+
+  const width = Math.max(4, String(totalPages).length);
+  const nameBase = baseName(sourceFile.name);
+  const makeName = (part, start, end) =>
+    nameBase + "_Part_" + String(part).padStart(2,"0") +
+    "_Pages_" + String(start).padStart(width,"0") +
+    "_to_" + String(end).padStart(width,"0") + ".pdf";
+
+  try{
+    while(run.currentPage <= run.endPage && !stopReq){
+      await waitPaused();
+      if(stopReq) break;
+
+      const part = run.currentPart;
+      const partStart = run.currentPage;
+      const remaining = run.endPage - partStart + 1;
+      const estBPP = run.learnedBPP || initialBPP;
+      let pageCount = clamp(
+        Math.floor(targetBytes / estBPP * (run.learnedBPP ? 0.97 : 1)),
+        1, remaining
+      );
+
+      let bytes = null, partEnd = partStart, size = 0, retries = 0;
+      const started = performance.now();
+
+      while(true){
+        partEnd = Math.min(run.endPage, partStart + pageCount - 1);
+        const count = partEnd - partStart + 1;
+        setStatus("Creating Part " + part + ", pages " + partStart + " to " + partEnd + "...");
+        updateMetrics();
+        await sleep(30);
+
+        const out = await PDFLib.PDFDocument.create();
+        const indices = Array.from({length:count}, (_, i) => partStart - 1 + i);
+        const copied = await out.copyPages(sourceDoc, indices);
+        copied.forEach(page => out.addPage(page));
+        out.setTitle(makeName(part, partStart, partEnd).replace(/\.pdf$/i, ""));
+        bytes = await out.save({useObjectStreams:true});
+        size = bytes.byteLength;
+        run.learnedBPP = size / count;
+
+        if(size > targetBytes * 1.02 && count > 1 && retries < 2){
+          retries++;
+          pageCount = clamp(Math.floor(count * targetBytes / size * 0.97), 1, remaining);
+          setStatus("Part " + part + " over target, retrying smaller...", "warn");
+          bytes = null;
+          continue;
+        }
+        break;
+      }
+
+      const count = partEnd - partStart + 1;
+      const filename = makeName(part, partStart, partEnd);
+      download(bytes, filename, "application/pdf");
+      bytes = null;
+
+      const seconds = (performance.now() - started) / 1000;
+      run.pagesDone += count;
+      run.partsDone++;
+      run.times.push(seconds);
+      run.lastSize = size;
+      run.totalOutput += size;
+      addLog(part, filename, partStart, partEnd, size, seconds);
+
+      run.currentPage = partEnd + 1;
+      run.currentPart = part + 1;
+
+      const left = Math.max(0, run.endPage - run.currentPage + 1);
+      run.estimatedParts = left
+        ? run.partsDone + Math.ceil(left / Math.max(1, Math.floor(targetBytes / run.learnedBPP * 0.97)))
+        : run.partsDone;
+
+      updateMetrics();
+
+      if(run.currentPage <= run.endPage && !stopReq){
+        setStatus("Part " + part + " download triggered. Next Part " +
+          run.currentPart + " from page " + run.currentPage + "...");
+        await sleep(Math.max(delaySec * 1000, 300));
+      }
+    }
+
+    if(stopReq){
+      setStatus("Stopped. Next is Part " + run.currentPart + " from page " +
+        run.currentPage + ". Use Copy resume info, then set those values to resume manually.", "warn");
+    }else{
+      setStatus("Completed: " + run.partsDone + " parts, pages " +
+        run.startPage + " to " + run.endPage + ", total output " + fmtBytes(run.totalOutput) +
+        ", total time " + fmtTime(elapsedSec()) + ". Check Downloads count matches log.", "success");
+    }
+  }catch(err){
+    setStatus("Auto paused due to error. Next is Part " + run.currentPart +
+      " from page " + run.currentPage + ". Error: " + err.message, "error");
+  }finally{
+    if(run && run.segmentStart){
+      run.baseMs += Date.now() - run.segmentStart;
+      run.segmentStart = null;
+    }
+    running = false;
+    paused = false;
+    pauseReq = false;
+    stopReq = false;
+    clearInterval(timer);
+    await unwake();
+    setRunningUI(false);
+    updateMetrics();
+  }
+};
+</script>
+</body>
+</html>
