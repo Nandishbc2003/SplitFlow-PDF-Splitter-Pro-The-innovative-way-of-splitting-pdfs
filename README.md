@@ -206,7 +206,7 @@ Do not use unknown modified copies for sensitive PDFs.
 Keep original PDF backup until all parts are verified.
 Deploy on GitHub Pages
 Create a new GitHub repository.
-Upload all files normally to the main branch root. No assets folder and no docs folder are needed.
+Upload index.html, README.md, assets, and documentation files.
 Open Settings > Pages.
 Choose Deploy from a branch.
 Select branch main and folder / (root).
@@ -214,27 +214,29 @@ Save and wait for the Pages link.
 Open the link in Chrome and test with a small PDF first.
 Documentation
 Document	Markdown	PDF
-Standard Operating Procedure	SOP.md	SOP.pdf
-Concepts Book	CONCEPTS-BOOK.md	Concepts-Book.pdf
-User Guide	USER-GUIDE.md	User-Guide.pdf
-Features and Technology	FEATURES-AND-TECH.md	Features-and-Tech.pdf
+Standard Operating Procedure	SOP.md	docs/SOP.pdf
+Concepts Book	CONCEPTS-BOOK.md	docs/Concepts-Book.pdf
+User Guide	USER-GUIDE.md	docs/User-Guide.pdf
+Features and Technology	FEATURES-AND-TECH.md	docs/Features-and-Tech.pdf
 Repository Structure
-main branch root/
+pdf-splitter-pro/
   index.html
   README.md
-  banner.svg
-  workflow.svg
   SOP.md
-  SOP.pdf
   CONCEPTS-BOOK.md
-  Concepts-Book.pdf
   USER-GUIDE.md
-  User-Guide.pdf
   FEATURES-AND-TECH.md
-  Features-and-Tech.pdf
   CHANGELOG.md
   LICENSE
   .nojekyll
+  assets/
+    banner.svg
+    workflow.svg
+  docs/
+    SOP.pdf
+    Concepts-Book.pdf
+    User-Guide.pdf
+    Features-and-Tech.pdf
 Project Story
 This project was created from a real sharing problem: a very large question-paper PDF with thousands of pages needed to become small, ordered, shareable parts. Manual splitting was too slow. Existing upload tools raised privacy, size, and download-control concerns. Mobile use made the problem harder because downloads must trigger correctly in Chrome and the interface must stay simple.
 
